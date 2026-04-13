@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Oluşturucu</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-400: #378ADD; --blue-600: #185FA5; --blue-800: #0C447C; --blue-900: #042C53;
+    --teal-50: #E1F5EE; --teal-400: #1D9E75; --teal-600: #0F6E56; --teal-800: #085041;
+    --purple-50: #EEEDFE; --purple-100: #CECBF6; --purple-400: #7F77DD; --purple-600: #534AB7; --purple-800: #3C3489;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-200: #B4B2A9; --gray-400: #888780; --gray-600: #5F5E5A; --gray-800: #444441;
+    --coral-50: #FAECE7; --coral-400: #D85A30; --coral-600: #993C1D; --coral-800: #712B13;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f5f5f0; color: #2a2a28; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: #fff;
+    border-bottom: 1px solid #e0ddd4;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-logo { font-size: 20px; font-weight: 700; color: var(--blue-800); letter-spacing: -0.5px; }
+  .app-logo span { color: var(--blue-400); }
+
+  /* ── LAYOUT ── */
+  .app-body { display: flex; height: calc(100vh - 60px); overflow: hidden; }
+  .sidebar {
+    width: 420px; min-width: 380px;
+    background: #fff;
+    border-right: 1px solid #e0ddd4;
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+  .preview-pane {
+    flex: 1;
+    overflow-y: auto;
+    background: #e8e6df;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem;
+  }
+
+  /* ── SECTION TABS ── */
+  .section-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+  }
+  .section-nav button {
+    padding: 6px 12px;
+    border: 1px solid #ddd;
+    background: #f9f8f5;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #555;
+  }
+  .section-nav button.active {
+    background: var(--blue-800);
+    color: #fff;
+    border-color: var(--blue-800);
+  }
+
+  /* ── FORM SECTIONS ── */
+  .form-section { display: none; }
+  .form-section.active { display: block; }
+  .section-title {
+    font-size: 15px; font-weight: 600; color: var(--blue-800);
+    margin-bottom: 1rem; padding-bottom: 8px;
+    border-bottom: 2px solid var(--blue-50);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title .icon { font-size: 18px; }
+
+  .field-group { margin-bottom: 1rem; }
+  .field-group label {
+    display: block;
+    font-size: 12px; font-weight: 600;
+    color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .field-group input, .field-group textarea, .field-group select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+    background: #fafaf8;
+    color: #2a2a28;
+  }
+  .field-group input:focus, .field-group textarea:focus {
+    border-color: var(--blue-400);
+    background: #fff;
+  }
+  .field-group textarea { resize: vertical; min-height: 80px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ── REPEATABLE ITEMS ── */
+  .repeat-item {
+    background: #f9f8f5;
+    border: 1px solid #e8e6df;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .repeat-item .remove-btn {
+    position: absolute; top: 8px; right: 8px;
+    background: none; border: none; cursor: pointer;
+    color: #cc4444; font-size: 16px; line-height: 1;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .repeat-item .remove-btn:hover { background: #ffeaea; }
+  .add-btn {
+    width: 100%;
+    padding: 8px;
+    border: 2px dashed var(--blue-100);
+    background: var(--blue-50);
+    color: var(--blue-600);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s;
+    margin-top: 6px;
+  }
+  .add-btn:hover { border-color: var(--blue-400); background: var(--blue-100); }
+
+  /* ── SKILL TAGS ── */
+  .skill-input-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .skill-input-row input { flex: 1; }
+  .skill-input-row button {
+    padding: 8px 14px; background: var(--blue-400);
+    color: #fff; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 13px;
+  }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .skill-tag {
+    background: var(--blue-50); color: var(--blue-800);
+    border: 1px solid var(--blue-100);
+    padding: 4px 10px; border-radius: 20px; font-size: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .skill-tag button { background: none; border: none; cursor: pointer; color: var(--blue-600); font-size: 14px; line-height: 1; }
+
+  /* ── LANGUAGE LEVEL ── */
+  .lang-level {
+    display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+  }
+  .lang-level select { padding: 6px 8px; font-size: 12px; }
+
+  /* ── THEME SELECTOR ── */
+  .theme-selector { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+  .theme-opt {
+    flex: 1; padding: 10px 8px;
+    border: 2px solid #e0ddd4;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+    background: #fafaf8;
+  }
+  .theme-opt.active { border-color: var(--blue-400); background: var(--blue-50); color: var(--blue-800); }
+  .theme-dot { width: 20px; height: 20px; border-radius: 50%; margin: 0 auto 6px; }
+
+  /* ── DOWNLOAD BTN ── */
+  .download-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--blue-800);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: background 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .download-btn:hover { background: var(--blue-900); }
+
+  /* ── PREVIEW PAPER ── */
+  .preview-label {
+    font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 10px;
+  }
+  #cv-preview-wrap {
+    width: 210mm;
+    background: #fff;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.18);
+    border-radius: 4px;
+  }
+
+  /* ══════════════════════════
+     CV THEMES
+  ══════════════════════════ */
+  #cv-preview { width: 210mm; min-height: 297mm; }
+
+  /* THEME 1: CLASSIC BLUE */
+  #cv-preview.theme-classic {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: #1a1a1a;
+    padding: 0;
+  }
+  .theme-classic .cv-header {
+    background: linear-gradient(135deg, #042C53 0%, #185FA5 100%);
+    color: #fff;
+    padding: 36px 40px 28px;
+  }
+  .theme-classic .cv-name { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .theme-classic .cv-title { font-size: 15px; opacity: 0.85; margin-bottom: 16px; font-style: italic; }
+  .theme-classic .cv-contact-row {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    font-size: 12px; opacity: 0.9;
+  }
+  .theme-classic .cv-contact-row span::before { content: "• "; }
+  .theme-classic .cv-contact-row span:first-child::before { content: ""; }
+  .theme-classic .cv-body { display: grid; grid-template-columns: 1fr 2.2fr; }
+  .theme-classic .cv-sidebar { background: #f0f4f9; padding: 28px 20px; }
+  .theme-classic .cv-main { padding: 28px 28px 28px 24px; }
+  .theme-classic .cv-section-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--blue-800); border-bottom: 2px solid var(--blue-800);
+    padding-bottom: 5px; margin-bottom: 12px; margin-top: 20px;
+  }
+  .theme-classic .cv-section-title:first-child { margin-top: 0; }
+  .theme-classic .job-title { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+  .theme-classic .job-company { font-size: 13px; color: var(--blue-600); font-weight: 600; }
+  .theme-classic .job-date { font-size: 11px; color: var(--gray-600); margin-bottom: 5px; }
+  .theme-classic .job-desc { font-size: 12px; color: #444; line-height: 1.6; }
+  .theme-classic .entry { margin-bottom: 16px; }
+  .theme-classic .cv-skill-bar { margin-bottom: 8px; }
+  .theme-classic .cv-skill-label { font-size: 12px; color: #333; margin-bottom: 3px; }
+  .theme-classic .cv-skill-track { height: 5px; background: #dde5f0; border-radius: 3px; }
+  .theme-classic .cv-skill-fill { height: 5px; background: var(--blue-600); border-radius: 3px; }
+  .theme-classic .lang-item { margin-bottom: 6px; font-size: 12px; display: flex; justify-content: space-between; }
+  .theme-classic .lang-level-badge {
+    font-size: 10px; background: var(--blue-100); color: var(--blue-800);
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .theme-classic .cert-item, .theme-classic .ref-item { font-size: 12px; margin-bottom: 8px; line-height: 1.5; }
+  .theme-classic .hobby-tag {
+    display: inline-block; background: var(--blue-50); color: var(--blue-800);
+    border: 1px solid var(--blue-100); padding: 2px 9px; border-radius: 12px;
+    font-size: 11px; margin: 2px;
+  }
+  .theme-classic .summary-text { font-size: 13px; color: #444; line-height: 1.7; font-style: italic; }
+  .theme-classic .edu-degree { font-size: 14px; font-weight: 700; }
+  .theme-classic .edu-school { font-size: 13px; color: var(--blue-600); font-weight: 600; }
+  .theme-classic .edu-date { font-size: 11px; color: var(--gray-600); }
+  .theme-classic .skill-tag-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .theme-classic .skill-chip {
+    background: var(--blue-50); color: var(--blue-800);
+    border: 1px solid var(--blue-100); padding: 3px 9px; border-radius: 10px; font-size: 11px;
+  }
+
+  /* THEME 2: MODERN TEAL */
+  #cv-preview.theme-modern {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #1a1a1a; padding: 0;
+  }
+  .theme-modern .cv-header {
+    background: #085041;
+    padding: 36px 40px 24px;
+    color: #fff;
+    position: relative;
+  }
+  .theme-modern .cv-name {
+    font-size: 34px; font-weight: 300; letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .theme-modern .cv-title {
+    font-size: 14px; color: #9FE1CB; margin-bottom: 18px;
+    letter-spacing: 1px; text-transform: uppercase; font-weight: 600;
+  }
+  .theme-modern .cv-contact-row {
+    display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; color: #c8ede4;
+  }
+  .theme-modern .cv-body { display: grid; grid-template-columns: 1fr 2fr; }
+  .theme-modern .cv-sidebar { background: #1D9E75; background: #0F6E56; padding: 28px 18px; color: #fff; }
+  .theme-modern .cv-sidebar .cv-section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+    color: #9FE1CB; margin-bottom: 10px; margin-top: 22px; padding-bottom: 5px;
+    border-bottom: 1px solid rgba(159,225,203,0.3);
+  }
+  .theme-modern .cv-sidebar .cv-section-title:first-child { margin-top: 0; }
+  .theme-modern .cv-main { padding: 28px 32px; }
+  .theme-modern .cv-main .cv-section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+    color: var(--teal-600); margin-bottom: 12px; margin-top: 22px;
+    padding-bottom: 5px; border-bottom: 2px solid var(--teal-400);
+  }
+  .theme-modern .cv-main .cv-section-title:first-child { margin-top: 0; }
+  .theme-modern .job-title { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+  .theme-modern .job-company { font-size: 13px; color: var(--teal-600); }
+  .theme-modern .job-date { font-size: 11px; color: #888; }
+  .theme-modern .job-desc { font-size: 12px; color: #555; line-height: 1.6; margin-top: 4px; }
+  .theme-modern .entry { margin-bottom: 16px; padding-left: 12px; border-left: 3px solid var(--teal-400); }
+  .theme-modern .cv-skill-label { font-size: 12px; color: #9FE1CB; margin-bottom: 3px; }
+  .theme-modern .cv-skill-track { height: 4px; background: rgba(255,255,255,0.2); border-radius: 3px; }
+  .theme-modern .cv-skill-fill { height: 4px; background: #5DCAA5; border-radius: 3px; }
+  .theme-modern .cv-skill-bar { margin-bottom: 8px; }
+  .theme-modern .lang-item { margin-bottom: 6px; font-size: 12px; color: #c8ede4; display: flex; justify-content: space-between; }
+  .theme-modern .lang-level-badge { font-size: 10px; background: rgba(255,255,255,0.15); color: #9FE1CB; padding: 2px 8px; border-radius: 10px; }
+  .theme-modern .cert-item { font-size: 12px; color: #c8ede4; margin-bottom: 8px; line-height: 1.5; }
+  .theme-modern .hobby-tag {
+    display: inline-block; background: rgba(255,255,255,0.15); color: #9FE1CB;
+    padding: 2px 9px; border-radius: 12px; font-size: 11px; margin: 2px;
+  }
+  .theme-modern .summary-text { font-size: 13px; color: #555; line-height: 1.7; }
+  .theme-modern .edu-degree { font-size: 14px; font-weight: 700; }
+  .theme-modern .edu-school { font-size: 13px; color: var(--teal-600); font-weight: 600; }
+  .theme-modern .edu-date { font-size: 11px; color: #888; }
+  .theme-modern .skill-tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .theme-modern .skill-chip { background: rgba(255,255,255,0.15); color: #c8ede4; padding: 3px 9px; border-radius: 10px; font-size: 11px; }
+  .theme-modern .ref-item { font-size: 12px; color: #c8ede4; margin-bottom: 8px; }
+
+  /* THEME 3: MINIMAL DARK */
+  #cv-preview.theme-minimal {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #1a1a1a; padding: 0;
+  }
+  .theme-minimal .cv-header {
+    background: #2C2C2A;
+    padding: 40px 44px 28px;
+    color: #fff;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .theme-minimal .cv-header-left {}
+  .theme-minimal .cv-name { font-size: 36px; font-weight: 700; letter-spacing: -1px; margin-bottom: 4px; }
+  .theme-minimal .cv-title { font-size: 16px; color: #EF9F27; font-weight: 400; margin-bottom: 0; }
+  .theme-minimal .cv-contact-col {
+    text-align: right; font-size: 12px; color: #B4B2A9; line-height: 1.9;
+  }
+  .theme-minimal .cv-body { padding: 32px 44px; }
+  .theme-minimal .cv-section-title {
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+    color: #EF9F27; margin-bottom: 12px; margin-top: 28px;
+  }
+  .theme-minimal .cv-section-title:first-child { margin-top: 0; }
+  .theme-minimal .cv-columns { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; }
+  .theme-minimal .job-title { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+  .theme-minimal .job-company { font-size: 13px; color: #EF9F27; font-weight: 600; }
+  .theme-minimal .job-date { font-size: 11px; color: var(--gray-400); }
+  .theme-minimal .job-desc { font-size: 12px; color: #555; line-height: 1.6; margin-top: 4px; }
+  .theme-minimal .entry {
+    margin-bottom: 16px; padding-bottom: 14px;
+    border-bottom: 1px solid #e8e6df;
+  }
+  .theme-minimal .entry:last-child { border-bottom: none; }
+  .theme-minimal .cv-skill-bar { margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .theme-minimal .cv-skill-label { font-size: 12px; color: #444; min-width: 90px; }
+  .theme-minimal .cv-skill-track { flex: 1; height: 4px; background: #e8e6df; border-radius: 3px; }
+  .theme-minimal .cv-skill-fill { height: 4px; background: #BA7517; border-radius: 3px; }
+  .theme-minimal .lang-item { margin-bottom: 8px; font-size: 12px; display: flex; justify-content: space-between; }
+  .theme-minimal .lang-level-badge { font-size: 10px; background: #FAEEDA; color: #633806; padding: 2px 8px; border-radius: 10px; }
+  .theme-minimal .cert-item, .theme-minimal .ref-item { font-size: 12px; margin-bottom: 8px; color: #444; line-height: 1.5; }
+  .theme-minimal .hobby-tag {
+    display: inline-block; background: #F1EFE8; color: #444441;
+    border: 1px solid #D3D1C7; padding: 2px 9px; border-radius: 12px;
+    font-size: 11px; margin: 2px;
+  }
+  .theme-minimal .summary-text { font-size: 13px; color: #555; line-height: 1.7; }
+  .theme-minimal .edu-degree { font-size: 14px; font-weight: 700; }
+  .theme-minimal .edu-school { font-size: 13px; color: #BA7517; font-weight: 600; }
+  .theme-minimal .edu-date { font-size: 11px; color: var(--gray-400); }
+  .theme-minimal .skill-tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .theme-minimal .skill-chip { background: #F1EFE8; color: #2C2C2A; border: 1px solid #D3D1C7; padding: 3px 9px; border-radius: 10px; font-size: 11px; }
+
+  /* scroll */
+  .sidebar::-webkit-scrollbar { width: 5px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+  .preview-pane::-webkit-scrollbar { width: 5px; }
+  .preview-pane::-webkit-scrollbar-thumb { background: #aaa; border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .app-body { flex-direction: column; height: auto; }
+    .sidebar { width: 100%; min-width: unset; }
+    .preview-pane { padding: 1rem; }
+    #cv-preview-wrap { width: 100%; }
+    #cv-preview { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">CV<span>Builder</span></div>
+  <div style="font-size:12px;color:#888;">Formu doldurun → Sağda önizleyin → İndirin</div>
+</header>
+
+<div class="app-body">
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- TEMA -->
+    <div style="margin-bottom:1.5rem;">
+      <div style="font-size:12px;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Tema Seç</div>
+      <div class="theme-selector">
+        <div class="theme-opt active" data-theme="classic" onclick="setTheme('classic',this)">
+          <div class="theme-dot" style="background:linear-gradient(135deg,#042C53,#378ADD);"></div>
+          Klasik Mavi
+        </div>
+        <div class="theme-opt" data-theme="modern" onclick="setTheme('modern',this)">
+          <div class="theme-dot" style="background:linear-gradient(135deg,#085041,#1D9E75);"></div>
+          Modern Teal
+        </div>
+        <div class="theme-opt" data-theme="minimal" onclick="setTheme('minimal',this)">
+          <div class="theme-dot" style="background:linear-gradient(135deg,#2C2C2A,#BA7517);"></div>
+          Minimal Koyu
+        </div>
+      </div>
+    </div>
+
+    <!-- BÖLÜM NAVİGASYON -->
+    <div class="section-nav">
+      <button class="active" onclick="showSection('personal',this)">👤 Kişisel</button>
+      <button onclick="showSection('summary',this)">📝 Özet</button>
+      <button onclick="showSection('experience',this)">💼 Deneyim</button>
+      <button onclick="showSection('education',this)">🎓 Eğitim</button>
+      <button onclick="showSection('skills',this)">⚡ Beceriler</button>
+      <button onclick="showSection('languages',this)">🌍 Diller</button>
+      <button onclick="showSection('certs',this)">🏆 Sertifika</button>
+      <button onclick="showSection('hobbies',this)">🎯 Hobiler</button>
+      <button onclick="showSection('refs',this)">📌 Referans</button>
+    </div>
+
+    <!-- KİŞİSEL -->
+    <div class="form-section active" id="sec-personal">
+      <div class="section-title"><span class="icon">👤</span> Kişisel Bilgiler</div>
+      <div class="field-row">
+        <div class="field-group"><label>Ad</label><input id="firstName" placeholder="Ahmet" oninput="renderCV()"></div>
+        <div class="field-group"><label>Soyad</label><input id="lastName" placeholder="Yılmaz" oninput="renderCV()"></div>
+      </div>
+      <div class="field-group"><label>Ünvan / Meslek</label><input id="jobTitle" placeholder="Yazılım Geliştirici" oninput="renderCV()"></div>
+      <div class="field-row">
+        <div class="field-group"><label>E-posta</label><input id="email" placeholder="ahmet@example.com" oninput="renderCV()"></div>
+        <div class="field-group"><label>Telefon</label><input id="phone" placeholder="+90 555 000 00 00" oninput="renderCV()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Şehir</label><input id="city" placeholder="İstanbul" oninput="renderCV()"></div>
+        <div class="field-group"><label>Ülke</label><input id="country" placeholder="Türkiye" oninput="renderCV()"></div>
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>LinkedIn</label><input id="linkedin" placeholder="linkedin.com/in/ahmet" oninput="renderCV()"></div>
+        <div class="field-group"><label>GitHub / Web</label><input id="website" placeholder="github.com/ahmet" oninput="renderCV()"></div>
+      </div>
+    </div>
+
+    <!-- ÖZET -->
+    <div class="form-section" id="sec-summary">
+      <div class="section-title"><span class="icon">📝</span> Profesyonel Özet</div>
+      <div class="field-group">
+        <label>Hakkımda</label>
+        <textarea id="summary" rows="6" placeholder="Kendinizi kısaca tanıtın, güçlü yönlerinizi ve kariyer hedeflerinizi belirtin..." oninput="renderCV()"></textarea>
+      </div>
+    </div>
+
+    <!-- DENEYİM -->
+    <div class="form-section" id="sec-experience">
+      <div class="section-title"><span class="icon">💼</span> İş Deneyimi</div>
+      <div id="experience-list"></div>
+      <button class="add-btn" onclick="addExperience()">+ İş Deneyimi Ekle</button>
+    </div>
+
+    <!-- EĞİTİM -->
+    <div class="form-section" id="sec-education">
+      <div class="section-title"><span class="icon">🎓</span> Eğitim</div>
+      <div id="education-list"></div>
+      <button class="add-btn" onclick="addEducation()">+ Eğitim Ekle</button>
+    </div>
+
+    <!-- BECERİLER -->
+    <div class="form-section" id="sec-skills">
+      <div class="section-title"><span class="icon">⚡</span> Beceriler</div>
+      <div class="field-group">
+        <label>Teknik Beceriler</label>
+        <div class="skill-input-row">
+          <input id="techSkillInput" placeholder="ör. JavaScript, Python..." onkeydown="if(event.key==='Enter')addSkill('tech')">
+          <button onclick="addSkill('tech')">Ekle</button>
+        </div>
+        <div class="skill-tags" id="tech-tags"></div>
+      </div>
+      <div class="field-group">
+        <label>Kişisel Beceriler (Soft Skills)</label>
+        <div class="skill-input-row">
+          <input id="softSkillInput" placeholder="ör. Liderlik, İletişim..." onkeydown="if(event.key==='Enter')addSkill('soft')">
+          <button onclick="addSkill('soft')">Ekle</button>
+        </div>
+        <div class="skill-tags" id="soft-tags"></div>
+      </div>
+    </div>
+
+    <!-- DİLLER -->
+    <div class="form-section" id="sec-languages">
+      <div class="section-title"><span class="icon">🌍</span> Yabancı Diller</div>
+      <div id="language-list"></div>
+      <button class="add-btn" onclick="addLanguage()">+ Dil Ekle</button>
+    </div>
+
+    <!-- SERTİFİKA -->
+    <div class="form-section" id="sec-certs">
+      <div class="section-title"><span class="icon">🏆</span> Sertifika & Ödüller</div>
+      <div id="cert-list"></div>
+      <button class="add-btn" onclick="addCert()">+ Sertifika Ekle</button>
+    </div>
+
+    <!-- HOBİLER -->
+    <div class="form-section" id="sec-hobbies">
+      <div class="section-title"><span class="icon">🎯</span> Hobiler & İlgi Alanları</div>
+      <div class="skill-input-row">
+        <input id="hobbyInput" placeholder="ör. Fotoğrafçılık..." onkeydown="if(event.key==='Enter')addHobby()">
+        <button onclick="addHobby()">Ekle</button>
+      </div>
+      <div class="skill-tags" id="hobby-tags"></div>
+    </div>
+
+    <!-- REFERANS -->
+    <div class="form-section" id="sec-refs">
+      <div class="section-title"><span class="icon">📌</span> Referanslar</div>
+      <div id="ref-list"></div>
+      <button class="add-btn" onclick="addRef()">+ Referans Ekle</button>
+    </div>
+
+    <!-- İNDİR -->
+    <button class="download-btn" onclick="downloadPDF()">
+      ⬇ PDF Olarak İndir
+    </button>
+  </aside>
+
+  <!-- ── PREVIEW ── -->
+  <main class="preview-pane">
+    <div class="preview-label">CANLI ÖNİZLEME</div>
+    <div id="cv-preview-wrap">
+      <div id="cv-preview" class="theme-classic"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ══ STATE ══ */
+let currentTheme = 'classic';
+let data = {
+  firstName:'', lastName:'', jobTitle:'', email:'', phone:'', city:'', country:'', linkedin:'', website:'',
+  summary:'',
+  experiences:[],
+  educations:[],
+  techSkills:[], softSkills:[],
+  languages:[],
+  certs:[],
+  hobbies:[],
+  refs:[]
+};
+
+/* ══ NAVIGATION ══ */
+function showSection(id, btn) {
+  document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.section-nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setTheme(t, el) {
+  currentTheme = t;
+  document.querySelectorAll('.theme-opt').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  renderCV();
+}
+
+/* ══ SKILL TAGS ══ */
+function addSkill(type) {
+  const inp = document.getElementById(type + 'SkillInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  data[type + 'Skills'].push(val);
+  inp.value = '';
+  renderSkillTags(type);
+  renderCV();
+}
+function renderSkillTags(type) {
+  const cont = document.getElementById(type + '-tags');
+  cont.innerHTML = data[type + 'Skills'].map((s, i) =>
+    `<span class="skill-tag">${s}<button onclick="removeSkill('${type}',${i})">×</button></span>`
+  ).join('');
+}
+function removeSkill(type, i) {
+  data[type + 'Skills'].splice(i, 1);
+  renderSkillTags(type);
+  renderCV();
+}
+
+/* ══ HOBBIES ══ */
+function addHobby() {
+  const inp = document.getElementById('hobbyInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  data.hobbies.push(val);
+  inp.value = '';
+  renderHobbyTags();
+  renderCV();
+}
+function renderHobbyTags() {
+  const cont = document.getElementById('hobby-tags');
+  cont.innerHTML = data.hobbies.map((h, i) =>
+    `<span class="skill-tag">${h}<button onclick="removeHobby(${i})">×</button></span>`
+  ).join('');
+}
+function removeHobby(i) { data.hobbies.splice(i,1); renderHobbyTags(); renderCV(); }
+
+/* ══ EXPERIENCE ══ */
+let expCount = 0;
+function addExperience() {
+  const id = expCount++;
+  data.experiences.push({ id, company:'', title:'', startDate:'', endDate:'', current:false, desc:'' });
+  renderExpList();
+}
+function renderExpList() {
+  const cont = document.getElementById('experience-list');
+  cont.innerHTML = data.experiences.map((e, i) => `
+    <div class="repeat-item">
+      <button class="remove-btn" onclick="removeExp(${i})">×</button>
+      <div class="field-group"><label>Şirket Adı</label>
+        <input value="${e.company}" placeholder="Şirket A.Ş." oninput="data.experiences[${i}].company=this.value;renderCV()">
+      </div>
+      <div class="field-group"><label>Pozisyon / Unvan</label>
+        <input value="${e.title}" placeholder="Kıdemli Geliştirici" oninput="data.experiences[${i}].title=this.value;renderCV()">
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Başlangıç</label>
+          <input value="${e.startDate}" placeholder="Oca 2020" oninput="data.experiences[${i}].startDate=this.value;renderCV()">
+        </div>
+        <div class="field-group"><label>Bitiş</label>
+          <input value="${e.endDate}" placeholder="Halen / Ara 2023" oninput="data.experiences[${i}].endDate=this.value;renderCV()">
+        </div>
+      </div>
+      <div class="field-group"><label>Açıklama</label>
+        <textarea placeholder="Görev ve başarılarınızı yazın..." oninput="data.experiences[${i}].desc=this.value;renderCV()">${e.desc}</textarea>
+      </div>
+    </div>
+  `).join('');
+}
+function removeExp(i) { data.experiences.splice(i,1); renderExpList(); renderCV(); }
+
+/* ══ EDUCATION ══ */
+function addEducation() {
+  data.educations.push({ school:'', degree:'', field:'', startDate:'', endDate:'', gpa:'' });
+  renderEduList();
+}
+function renderEduList() {
+  const cont = document.getElementById('education-list');
+  cont.innerHTML = data.educations.map((e, i) => `
+    <div class="repeat-item">
+      <button class="remove-btn" onclick="removeEdu(${i})">×</button>
+      <div class="field-group"><label>Okul / Üniversite</label>
+        <input value="${e.school}" placeholder="İstanbul Teknik Üniversitesi" oninput="data.educations[${i}].school=this.value;renderCV()">
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Derece</label>
+          <select onchange="data.educations[${i}].degree=this.value;renderCV()">
+            <option ${e.degree===''?'selected':''} value="">Seçin</option>
+            <option ${e.degree==='Lisans'?'selected':''}>Lisans</option>
+            <option ${e.degree==='Yüksek Lisans'?'selected':''}>Yüksek Lisans</option>
+            <option ${e.degree==='Doktora'?'selected':''}>Doktora</option>
+            <option ${e.degree==='Ön Lisans'?'selected':''}>Ön Lisans</option>
+            <option ${e.degree==='Lise'?'selected':''}>Lise</option>
+          </select>
+        </div>
+        <div class="field-group"><label>Bölüm</label>
+          <input value="${e.field}" placeholder="Bilgisayar Müh." oninput="data.educations[${i}].field=this.value;renderCV()">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Başlangıç</label>
+          <input value="${e.startDate}" placeholder="2016" oninput="data.educations[${i}].startDate=this.value;renderCV()">
+        </div>
+        <div class="field-group"><label>Bitiş / Beklenen</label>
+          <input value="${e.endDate}" placeholder="2020" oninput="data.educations[${i}].endDate=this.value;renderCV()">
+        </div>
+      </div>
+      <div class="field-group"><label>Not Ortalaması (opsiyonel)</label>
+        <input value="${e.gpa}" placeholder="3.5 / 4.0" oninput="data.educations[${i}].gpa=this.value;renderCV()">
+      </div>
+    </div>
+  `).join('');
+}
+function removeEdu(i) { data.educations.splice(i,1); renderEduList(); renderCV(); }
+
+/* ══ LANGUAGES ══ */
+function addLanguage() {
+  data.languages.push({ name:'', level:'' });
+  renderLangList();
+}
+function renderLangList() {
+  const cont = document.getElementById('language-list');
+  cont.innerHTML = data.languages.map((l, i) => `
+    <div class="repeat-item">
+      <button class="remove-btn" onclick="removeLang(${i})">×</button>
+      <div class="lang-level">
+        <div class="field-group" style="margin:0"><label>Dil</label>
+          <input value="${l.name}" placeholder="İngilizce" oninput="data.languages[${i}].name=this.value;renderCV()">
+        </div>
+        <div class="field-group" style="margin:0"><label>Seviye</label>
+          <select onchange="data.languages[${i}].level=this.value;renderCV()">
+            <option ${l.level===''?'selected':''} value="">Seçin</option>
+            <option ${l.level==='A1'?'selected':''}>A1 - Başlangıç</option>
+            <option ${l.level==='A2'?'selected':''}>A2 - Temel</option>
+            <option ${l.level==='B1'?'selected':''}>B1 - Orta</option>
+            <option ${l.level==='B2'?'selected':''}>B2 - Üst Orta</option>
+            <option ${l.level==='C1'?'selected':''}>C1 - İleri</option>
+            <option ${l.level==='C2'?'selected':''}>C2 - Ustalık</option>
+            <option ${l.level==='Anadil'?'selected':''}>Anadil</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+function removeLang(i) { data.languages.splice(i,1); renderLangList(); renderCV(); }
+
+/* ══ CERTS ══ */
+function addCert() {
+  data.certs.push({ name:'', issuer:'', date:'' });
+  renderCertList();
+}
+function renderCertList() {
+  const cont = document.getElementById('cert-list');
+  cont.innerHTML = data.certs.map((c, i) => `
+    <div class="repeat-item">
+      <button class="remove-btn" onclick="removeCert(${i})">×</button>
+      <div class="field-group"><label>Sertifika Adı</label>
+        <input value="${c.name}" placeholder="AWS Solutions Architect" oninput="data.certs[${i}].name=this.value;renderCV()">
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Kurum</label>
+          <input value="${c.issuer}" placeholder="Amazon Web Services" oninput="data.certs[${i}].issuer=this.value;renderCV()">
+        </div>
+        <div class="field-group"><label>Tarih</label>
+          <input value="${c.date}" placeholder="2023" oninput="data.certs[${i}].date=this.value;renderCV()">
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+function removeCert(i) { data.certs.splice(i,1); renderCertList(); renderCV(); }
+
+/* ══ REFS ══ */
+function addRef() {
+  data.refs.push({ name:'', company:'', phone:'', email:'' });
+  renderRefList();
+}
+function renderRefList() {
+  const cont = document.getElementById('ref-list');
+  cont.innerHTML = data.refs.map((r, i) => `
+    <div class="repeat-item">
+      <button class="remove-btn" onclick="removeRef(${i})">×</button>
+      <div class="field-row">
+        <div class="field-group"><label>Ad Soyad</label>
+          <input value="${r.name}" placeholder="Mehmet Kaya" oninput="data.refs[${i}].name=this.value;renderCV()">
+        </div>
+        <div class="field-group"><label>Şirket & Unvan</label>
+          <input value="${r.company}" placeholder="CTO, Şirket A.Ş." oninput="data.refs[${i}].company=this.value;renderCV()">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group"><label>Telefon</label>
+          <input value="${r.phone}" placeholder="+90 555 000 00 00" oninput="data.refs[${i}].phone=this.value;renderCV()">
+        </div>
+        <div class="field-group"><label>E-posta</label>
+          <input value="${r.email}" placeholder="mehmet@sirket.com" oninput="data.refs[${i}].email=this.value;renderCV()">
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+function removeRef(i) { data.refs.splice(i,1); renderRefList(); renderCV(); }
+
+/* ══ READ FORM ══ */
+function readForm() {
+  ['firstName','lastName','jobTitle','email','phone','city','country','linkedin','website','summary'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.value;
+  });
+}
+
+/* ══ RENDER CV ══ */
+function renderCV() {
+  readForm();
+  const cv = document.getElementById('cv-preview');
+  cv.className = 'theme-' + currentTheme;
+
+  const fullName = [data.firstName, data.lastName].filter(Boolean).join(' ') || 'Ad Soyad';
+  const contactItems = [data.email, data.phone, [data.city, data.country].filter(Boolean).join(', '), data.linkedin, data.website].filter(Boolean);
+
+  if (currentTheme === 'classic') renderClassic(cv, fullName, contactItems);
+  else if (currentTheme === 'modern') renderModern(cv, fullName, contactItems);
+  else renderMinimal(cv, fullName, contactItems);
+}
+
+/* ── helpers ── */
+function h(tag, cls, content) {
+  return `<${tag}${cls ? ' class="'+cls+'"' : ''}>${content}</${tag}>`;
+}
+function skillBar(label, pct, cls) {
+  return `<div class="${cls}-skill-bar"><div class="${cls}-skill-label">${label}</div>
+    <div class="${cls}-skill-track"><div class="${cls}-skill-fill" style="width:${pct}%"></div></div></div>`;
+}
+function levelToPercent(lvl) {
+  const m = {'A1':15,'A2':30,'B1':50,'B2':65,'C1':80,'C2':95,'Anadil':100};
+  return m[lvl] || 60;
+}
+
+/* ── CLASSIC ── */
+function renderClassic(cv, fullName, contactItems) {
+  let sideHTML = '';
+  let mainHTML = '';
+
+  if (data.techSkills.length || data.softSkills.length) {
+    sideHTML += h('div','cv-section-title','Beceriler');
+    if (data.techSkills.length) {
+      sideHTML += `<div style="font-size:11px;color:var(--gray-600);margin-bottom:6px;font-weight:600;">TEKNİK</div>`;
+      sideHTML += `<div class="skill-tag-list">${data.techSkills.map(s => `<span class="skill-chip">${s}</span>`).join('')}</div>`;
+    }
+    if (data.softSkills.length) {
+      sideHTML += `<div style="font-size:11px;color:var(--gray-600);margin:8px 0 6px;font-weight:600;">KİŞİSEL</div>`;
+      sideHTML += `<div class="skill-tag-list">${data.softSkills.map(s => `<span class="skill-chip">${s}</span>`).join('')}</div>`;
+    }
+  }
+  if (data.languages.length) {
+    sideHTML += h('div','cv-section-title','Diller');
+    sideHTML += data.languages.map(l =>
+      `<div class="lang-item"><span>${l.name || '—'}</span><span class="lang-level-badge">${l.level || '?'}</span></div>`
+    ).join('');
+  }
+  if (data.certs.length) {
+    sideHTML += h('div','cv-section-title','Sertifikalar');
+    sideHTML += data.certs.map(c =>
+      `<div class="cert-item"><strong>${c.name}</strong><br>${[c.issuer,c.date].filter(Boolean).join(' · ')}</div>`
+    ).join('');
+  }
+  if (data.hobbies.length) {
+    sideHTML += h('div','cv-section-title','Hobiler');
+    sideHTML += data.hobbies.map(h2 => `<span class="hobby-tag">${h2}</span>`).join('');
+  }
+  if (data.refs.length) {
+    sideHTML += h('div','cv-section-title','Referanslar');
+    sideHTML += data.refs.map(r =>
+      `<div class="ref-item"><strong>${r.name}</strong><br>${r.company||''}${r.phone ? '<br>'+r.phone : ''}${r.email ? '<br>'+r.email : ''}</div>`
+    ).join('');
+  }
+  if (data.summary) {
+    mainHTML += h('div','cv-section-title','Profesyonel Özet');
+    mainHTML += h('p','summary-text', data.summary);
+  }
+  if (data.experiences.length) {
+    mainHTML += h('div','cv-section-title','İş Deneyimi');
+    mainHTML += data.experiences.map(e => `
+      <div class="entry">
+        <div class="job-title">${e.title||'Pozisyon'}</div>
+        <div class="job-company">${e.company||'Şirket'}</div>
+        <div class="job-date">${[e.startDate,e.endDate].filter(Boolean).join(' – ')}</div>
+        ${e.desc ? `<div class="job-desc">${e.desc}</div>` : ''}
+      </div>`).join('');
+  }
+  if (data.educations.length) {
+    mainHTML += h('div','cv-section-title','Eğitim');
+    mainHTML += data.educations.map(e => `
+      <div class="entry">
+        <div class="edu-degree">${[e.degree,e.field].filter(Boolean).join(', ')}</div>
+        <div class="edu-school">${e.school||'Okul'}</div>
+        <div class="edu-date">${[e.startDate,e.endDate].filter(Boolean).join(' – ')}${e.gpa ? ' · GPA: '+e.gpa : ''}</div>
+      </div>`).join('');
+  }
+
+  cv.innerHTML = `
+    <div class="cv-header">
+      <div class="cv-name">${fullName}</div>
+      ${data.jobTitle ? `<div class="cv-title">${data.jobTitle}</div>` : ''}
+      <div class="cv-contact-row">${contactItems.map(c => `<span>${c}</span>`).join('')}</div>
+    </div>
+    <div class="cv-body">
+      <div class="cv-sidebar">${sideHTML}</div>
+      <div class="cv-main">${mainHTML || '<p style="color:#bbb;font-size:13px;margin-top:40px;text-align:center;">Bilgileri doldurun</p>'}</div>
+    </div>`;
+}
+
+/* ── MODERN ── */
+function renderModern(cv, fullName, contactItems) {
+  let sideHTML = '';
+  let mainHTML = '';
+
+  if (data.summary) {
+    sideHTML += h('div','cv-section-title','Hakkımda');
+    sideHTML += `<p style="font-size:12px;color:#c8ede4;line-height:1.6;">${data.summary}</p>`;
+  }
+  if (data.techSkills.length || data.softSkills.length) {
+    sideHTML += h('div','cv-section-title','Beceriler');
+    if (data.techSkills.length) {
+      sideHTML += `<div style="font-size:10px;color:#9FE1CB;margin-bottom:5px;font-weight:700;letter-spacing:1px;">TEKNİK</div>`;
+      sideHTML += `<div class="skill-tag-list" style="margin-bottom:8px;">${data.techSkills.map(s => `<span class="skill-chip">${s}</span>`).join('')}</div>`;
+    }
+    if (data.softSkills.length) {
+      sideHTML += `<div style="font-size:10px;color:#9FE1CB;margin-bottom:5px;font-weight:700;letter-spacing:1px;">KİŞİSEL</div>`;
+      sideHTML += `<div class="skill-tag-list">${data.softSkills.map(s => `<span class="skill-chip">${s}</span>`).join('')}</div>`;
+    }
+  }
+  if (data.languages.length) {
+    sideHTML += h('div','cv-section-title','Diller');
+    sideHTML += data.languages.map(l =>
+      `<div class="lang-item"><span>${l.name||'—'}</span><span class="lang-level-badge">${l.level||'?'}</span></div>`
+    ).join('');
+  }
+  if (data.certs.length) {
+    sideHTML += h('div','cv-section-title','Sertifikalar');
+    sideHTML += data.certs.map(c =>
+      `<div class="cert-item"><strong style="color:#9FE1CB">${c.name}</strong><br>${[c.issuer,c.date].filter(Boolean).join(' · ')}</div>`
+    ).join('');
+  }
+  if (data.hobbies.length) {
+    sideHTML += h('div','cv-section-title','Hobiler');
+    sideHTML += data.hobbies.map(h2 => `<span class="hobby-tag">${h2}</span>`).join('');
+  }
+  if (data.refs.length) {
+    sideHTML += h('div','cv-section-title','Referanslar');
+    sideHTML += data.refs.map(r =>
+      `<div class="ref-item"><strong style="color:#9FE1CB">${r.name}</strong><br>${r.company||''}${r.phone ? '<br>'+r.phone : ''}${r.email ? '<br>'+r.email : ''}</div>`
+    ).join('');
+  }
+
+  if (data.experiences.length) {
+    mainHTML += h('div','cv-section-title','İş Deneyimi');
+    mainHTML += data.experiences.map(e => `
+      <div class="entry">
+        <div class="job-title">${e.title||'Pozisyon'}</div>
+        <div class="job-company">${e.company||'Şirket'}</div>
+        <div class="job-date">${[e.startDate,e.endDate].filter(Boolean).join(' – ')}</div>
+        ${e.desc ? `<div class="job-desc">${e.desc}</div>` : ''}
+      </div>`).join('');
+  }
+  if (data.educations.length) {
+    mainHTML += h('div','cv-section-title','Eğitim');
+    mainHTML += data.educations.map(e => `
+      <div class="entry">
+        <div class="edu-degree">${[e.degree,e.field].filter(Boolean).join(', ')}</div>
+        <div class="edu-school">${e.school||'Okul'}</div>
+        <div class="edu-date">${[e.startDate,e.endDate].filter(Boolean).join(' – ')}${e.gpa ? ' · GPA: '+e.gpa : ''}</div>
+      </div>`).join('');
+  }
+
+  cv.innerHTML = `
+    <div class="cv-header">
+      <div class="cv-name">${fullName}</div>
+      ${data.jobTitle ? `<div class="cv-title">${data.jobTitle}</div>` : ''}
+      <div class="cv-contact-row">${contactItems.map(c => `<span>${c}</span>`).join('')}</div>
+    </div>
+    <div class="cv-body">
+      <div class="cv-sidebar">${sideHTML}</div>
+      <div class="cv-main">${mainHTML || '<p style="color:#bbb;font-size:13px;margin-top:40px;text-align:center;">Bilgileri doldurun</p>'}</div>
+    </div>`;
+}
+
+/* ── MINIMAL ── */
+function renderMinimal(cv, fullName, contactItems) {
+  let leftHTML = '';
+  let rightHTML = '';
+
+  if (data.summary) {
+    leftHTML += h('div','cv-section-title','Profesyonel Özet');
+    leftHTML += h('p','summary-text', data.summary);
+  }
+  if (data.experiences.length) {
+    leftHTML += h('div','cv-section-title','İş Deneyimi');
+    leftHTML += data.experiences.map(e => `
+      <div class="entry">
+        <div class="job-title">${e.title||'Pozisyon'}</div>
+        <div class="job-company">${e.company||'Şirket'}</div>
+        <div class="job-date">${[e.startDate,e.endDate].filter(Boolean).join(' – ')}</div>
+        ${e.desc ? `<div class="job-desc">${e.desc}</div>` : ''}
+      </div>`).join('');
+  }
+  if (data.educations.length) {
+    leftHTML += h('div','cv-section-title','Eğitim');
+    leftHTML += data.educations.map(e => `
+      <div class="entry">
+        <div class="edu-degree">${[e.degree,e.field].filter(Boolean).join(', ')}</div>
+        <div class="edu-school">${e.school||'Okul'}</div>
+        <div class="edu-date">${[e.startDate,e.endDate].filter(Boolean).join(' – ')}${e.gpa ? ' · GPA: '+e.gpa : ''}</div>
+      </div>`).join('');
+  }
+
+  if (data.techSkills.length || data.softSkills.length) {
+    rightHTML += h('div','cv-section-title','Beceriler');
+    if (data.techSkills.length) {
+      rightHTML += `<div style="font-size:10px;font-weight:700;letter-spacing:1px;color:#888;margin-bottom:5px;">TEKNİK</div>`;
+      rightHTML += `<div class="skill-tag-list" style="margin-bottom:10px;">${data.techSkills.map(s => `<span class="skill-chip">${s}</span>`).join('')}</div>`;
+    }
+    if (data.softSkills.length) {
+      rightHTML += `<div style="font-size:10px;font-weight:700;letter-spacing:1px;color:#888;margin-bottom:5px;">KİŞİSEL</div>`;
+      rightHTML += `<div class="skill-tag-list">${data.softSkills.map(s => `<span class="skill-chip">${s}</span>`).join('')}</div>`;
+    }
+  }
+  if (data.languages.length) {
+    rightHTML += h('div','cv-section-title','Diller');
+    rightHTML += data.languages.map(l =>
+      `<div class="lang-item"><span>${l.name||'—'}</span><span class="lang-level-badge">${l.level||'?'}</span></div>`
+    ).join('');
+  }
+  if (data.certs.length) {
+    rightHTML += h('div','cv-section-title','Sertifikalar');
+    rightHTML += data.certs.map(c =>
+      `<div class="cert-item"><strong>${c.name}</strong><br><span style="color:#888">${[c.issuer,c.date].filter(Boolean).join(' · ')}</span></div>`
+    ).join('');
+  }
+  if (data.hobbies.length) {
+    rightHTML += h('div','cv-section-title','Hobiler');
+    rightHTML += data.hobbies.map(hb => `<span class="hobby-tag">${hb}</span>`).join('');
+  }
+  if (data.refs.length) {
+    rightHTML += h('div','cv-section-title','Referanslar');
+    rightHTML += data.refs.map(r =>
+      `<div class="ref-item"><strong>${r.name}</strong><br><span style="color:#888">${r.company||''}</span>${r.phone ? '<br>'+r.phone : ''}${r.email ? '<br>'+r.email : ''}</div>`
+    ).join('');
+  }
+
+  cv.innerHTML = `
+    <div class="cv-header">
+      <div class="cv-header-left">
+        <div class="cv-name">${fullName}</div>
+        ${data.jobTitle ? `<div class="cv-title">${data.jobTitle}</div>` : ''}
+      </div>
+      <div class="cv-contact-col">${contactItems.join('<br>')}</div>
+    </div>
+    <div class="cv-body">
+      <div class="cv-columns">
+        <div>${leftHTML || '<p style="color:#bbb;font-size:13px;margin-top:20px;">Bilgileri doldurun</p>'}</div>
+        <div>${rightHTML}</div>
+      </div>
+    </div>`;
+}
+
+/* ══ PDF DOWNLOAD ══ */
+function downloadPDF() {
+  const element = document.getElementById('cv-preview');
+  const name = [data.firstName, data.lastName].filter(Boolean).join('_') || 'CV';
+  const opt = {
+    margin: 0,
+    filename: name + '_CV.pdf',
+    image: { type: 'jpeg', quality: 1.0 },
+    html2canvas: {
+      scale: 3,
+      useCORS: true,
+      letterRendering: true,
+      logging: false
+    },
+    jsPDF: {
+      unit: 'mm',
+      format: 'a4',
+      orientation: 'portrait',
+      compress: false
+    }
+  };
+  const btn = document.querySelector('.download-btn');
+  btn.textContent = '⏳ Hazırlanıyor...';
+  btn.disabled = true;
+  html2pdf().set(opt).from(element).save().then(() => {
+    btn.innerHTML = '⬇ PDF Olarak İndir';
+    btn.disabled = false;
+  });
+}
+
+/* ══ INIT ══ */
+renderCV();
+</script>
+</body>
+</html>
